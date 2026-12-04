@@ -16,5 +16,5 @@ externalPort = 80
 
 [deployment]
 deploymentTarget = "vm"
-build = ["sh", "-c", "pnpm install --frozen-lockfile && pnpm typecheck"]
+build = ["sh", "-c", "pnpm install --frozen-lockfile && pnpm turbo run typecheck --filter=@lingualife/api..."]
 run = ["sh", "-c", "NODE_ENV=production pnpm start"]
