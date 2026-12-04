@@ -4,7 +4,7 @@ import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import { fromNodeHeaders } from 'better-auth/node';
 import { ZodError } from 'zod';
-import type { ChatProvider, VoiceSessionProvider } from '@lingualife/ai-engine';
+import type { ChatProvider, VoiceSessionProvider, ContentModerator } from '@lingualife/ai-engine';
 import type { Database } from '@lingualife/database';
 import { createAuth, type Auth } from './auth';
 import type { AppConfig } from './config';
@@ -14,12 +14,15 @@ import { registerAccountRoutes } from './modules/account.routes';
 import { registerVoiceRoutes } from './modules/voice.routes';
 import { registerTextRoutes } from './modules/text.routes';
 import { registerSafetyRoutes } from './modules/safety.routes';
+import { registerTopicRoutes } from './modules/topics.routes';
 
 export interface AppDeps {
   config: AppConfig;
   db: Database;
   voiceProvider: VoiceSessionProvider;
   chatProvider: ChatProvider;
+  /** Screens learner-provided topics before they are saved. */
+  moderator: ContentModerator;
   /** Injectable clock for tests. */
   now?: () => Date;
 }
@@ -136,6 +139,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       registerVoiceRoutes(v1, ctx);
       registerTextRoutes(v1, ctx);
       registerSafetyRoutes(v1, ctx);
+      registerTopicRoutes(v1, ctx);
     },
     { prefix: '/v1' },
   );

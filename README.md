@@ -9,16 +9,16 @@ The full product specification is in [`docs/SPEC.md`](docs/SPEC.md); the Phase 0
 
 ## Repository layout
 
-| Path                           | What it is                                                                                                 |
-| ------------------------------ | ---------------------------------------------------------------------------------------------------------- |
-| `apps/mobile`                  | Expo (React Native) app: sign-in, onboarding, Speak voice screen, text practice, settings                  |
-| `services/api`                 | Fastify API: auth (Better Auth), onboarding, consents, quotas, voice sessions, text fallback, usage & cost |
-| `packages/shared`              | Zod API contracts and domain enums shared by app and API                                                   |
-| `packages/database`            | Drizzle schema, migrations, seed data (PostgreSQL)                                                         |
-| `packages/conversation-engine` | Server-side prompt builder (platform policy → companion → Speak → learner data)                            |
-| `packages/ai-engine`           | Provider adapters: OpenAI Realtime (ephemeral credentials), Anthropic (text), simulation                   |
-| `packages/language-packs`      | Target/native language data (English pack in Phase 1)                                                      |
-| `packages/config`              | Shared TypeScript config                                                                                   |
+| Path                           | What it is                                                                                                                   |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| `apps/mobile`                  | Expo (React Native) app: sign-in, onboarding, Speak voice screen, one-tap companion mode, my topics, text practice, settings |
+| `services/api`                 | Fastify API: auth (Better Auth), onboarding, consents, quotas, voice sessions, text fallback, usage & cost                   |
+| `packages/shared`              | Zod API contracts and domain enums shared by app and API                                                                     |
+| `packages/database`            | Drizzle schema, migrations, seed data (PostgreSQL)                                                                           |
+| `packages/conversation-engine` | Server-side prompt builder (platform policy → companion → Speak → learner data)                                              |
+| `packages/ai-engine`           | Provider adapters: OpenAI Realtime (ephemeral credentials), Anthropic (text), simulation                                     |
+| `packages/language-packs`      | Target/native language data (English pack in Phase 1)                                                                        |
+| `packages/config`              | Shared TypeScript config                                                                                                     |
 
 ## Quick start (local)
 

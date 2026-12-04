@@ -36,10 +36,14 @@ Still open: D6 (database region), D10 (developer accounts and API keys), D11, D1
   subtitles, mute, stop-AI interruption, timer and hard stop, end on background), text
   practice, settings (correction mode, speed, subtitles, transcripts, sign-out, delete).
 
+- Companion mode (added 2026-12-04 at the owner's request): one-tap start from the home
+  screen, driving-safe prompt, end by voice, no on-screen text; "My topics" screen with
+  server-side moderation of every topic.
+
 ## Verified
 
-- 38 automated tests pass: 17 API integration tests on real PostgreSQL, 10 prompt
-  builder, 5 provider adapter, 6 mobile event-handling tests.
+- 55 automated tests pass: 25 API integration tests on real PostgreSQL, 11 prompt
+  builder, 12 provider adapter and moderation, 7 mobile event-handling tests.
 - Real API server smoke test with cookie authentication as the Expo client sends it:
   sign-up, onboarding, voice session start/end, text message (simulation providers).
 - Mobile JavaScript bundle builds for Android (`expo export`), and the native config
@@ -70,3 +74,13 @@ Still open: D6 (database region), D10 (developer accounts and API keys), D11, D1
 - Consent texts are referenced by version only; the legal documents themselves are still
   to be written.
 - pgvector is not used in Phase 1.
+- Companion mode needs the app to stay open with the screen on (for example on a car
+  mount): locking the phone or switching to another app (such as a GPS app) ends the
+  session. Keeping the conversation alive in the background needs native work (iOS
+  background audio, Android foreground service) and is a later step.
+- Companion sessions use the same daily allowance (30 min) and session limit (20 min).
+- The keyword list for topics is deliberately short; the moderation model does most of the
+  work. Topics are only moderated when saved; during the conversation the platform policy
+  in the prompt keeps the AI away from unsafe subjects.
+- The OpenAI moderation call and the `end_conversation` function were not tested against
+  the real API (no key here); they follow the official documentation.

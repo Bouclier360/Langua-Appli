@@ -38,12 +38,35 @@
 - **Simulation providers** let the whole flow run without AI keys in development; the API
   refuses to start with them when `NODE_ENV=production`.
 
+## Companion mode
+
+A one-tap mode for when the learner's hands and eyes are busy (working, driving). The
+home screen button opens the voice screen with `mode=companion`, which starts the session
+immediately. Differences from free talk:
+
+- The server adds a COMPANION section to the prompt: short spoken turns, never ask the
+  learner to look at or touch the screen, very light correction, stay quiet when the learner
+  seems busy, refuse unsafe subjects, use the learner's saved topics.
+- The session gets an `end_conversation` function: when the learner says "stop" or "bye",
+  the AI says goodbye and calls it; the app ends the session when the goodbye has played.
+- No subtitles or text on screen; the screen stays on.
+
+**My topics.** The learner saves up to 20 subjects (title + optional details). Each one is
+screened on the server before it is stored: a local keyword check (English and French)
+followed by OpenAI's moderation model (`omni-moderation-latest`, free). Unsafe topics
+(violence, sexual content, hate, self-harm, weapons, drugs, illegal activities) are refused;
+only the categories are logged, not the text. If moderation is unavailable, topics are
+refused (fail closed). Saved topics are injected into the prompt as quoted learner data.
+
+Voice wake-up ("Hey Lingua") was considered and dropped by the owner as too complex
+(2026-12-04): the companion starts with one tap.
+
 ## Data model (Phase 1)
 
 Better Auth tables (`user`, `session`, `account`, `verification`), then `tenants`,
 `memberships`, `user_preferences`, `consents` (versioned), `learning_profiles`,
 `products`, `subscription_plans`, `plan_entitlements`, `subscriptions`, `feature_flags`,
-`conversation_sessions`, `conversation_turns`, `usage_records`, `cost_records`,
+`companion_topics`, `conversation_sessions`, `conversation_turns`, `usage_records`, `cost_records`,
 `provider_price_tables`, `safety_events`, `audit_events`. See
 `packages/database/src/schema.ts`.
 
@@ -61,6 +84,8 @@ Better Auth tables (`user`, `session`, `account`, `verification`), then `tenants
 | POST     | `/v1/voice/sessions/:id/end`        | Ends it (idempotent), records usage, latency, cost            |
 | POST     | `/v1/voice/sessions/:id/transcript` | Stores turns only if transcripts are enabled                  |
 | POST     | `/v1/text/messages`                 | Text fallback turn                                            |
+| GET/POST | `/v1/profiles/:id/topics`           | Companion topics ("My topics"), moderated before saving       |
+| DELETE   | `/v1/profiles/:id/topics/:topicId`  | Deletes a topic                                               |
 | POST     | `/v1/safety/reports`                | Learner reports a problematic AI response                     |
 | DELETE   | `/v1/me`                            | Deletes the account and owned data (`{"confirm":"DELETE"}`)   |
 | GET      | `/health`                           | Liveness                                                      |

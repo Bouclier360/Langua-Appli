@@ -1,6 +1,9 @@
 import {
   AnthropicChatProvider,
+  OpenAIModerationProvider,
   OpenAIRealtimeProvider,
+  SimulationModerator,
+  type ContentModerator,
   SimulationChatProvider,
   SimulationVoiceProvider,
   type ChatProvider,
@@ -13,6 +16,7 @@ import { loadConfig, type AppConfig } from './config';
 export function createProviders(config: AppConfig): {
   voiceProvider: VoiceSessionProvider;
   chatProvider: ChatProvider;
+  moderator: ContentModerator;
 } {
   const voiceProvider =
     config.VOICE_PROVIDER === 'simulation'
@@ -25,7 +29,15 @@ export function createProviders(config: AppConfig): {
     config.CHAT_PROVIDER === 'simulation'
       ? new SimulationChatProvider()
       : new AnthropicChatProvider({ apiKey: config.ANTHROPIC_API_KEY });
-  return { voiceProvider, chatProvider };
+  // Topic moderation uses OpenAI's free moderation model; it follows the voice provider setting.
+  const moderator =
+    config.VOICE_PROVIDER === 'simulation'
+      ? new SimulationModerator()
+      : new OpenAIModerationProvider({
+          apiKey: config.OPENAI_API_KEY,
+          model: config.OPENAI_MODERATION_MODEL,
+        });
+  return { voiceProvider, chatProvider, moderator };
 }
 
 async function main(): Promise<void> {

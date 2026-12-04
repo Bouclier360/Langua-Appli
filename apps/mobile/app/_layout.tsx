@@ -17,6 +17,7 @@ export default function RootLayout() {
           />
           <Stack.Screen name="talk" options={{ title: 'Speak', gestureEnabled: false }} />
           <Stack.Screen name="text" options={{ title: 'Text practice' }} />
+          <Stack.Screen name="topics" options={{ title: 'My topics' }} />
           <Stack.Screen name="settings" options={{ title: 'Settings' }} />
         </Stack>
       </MeProvider>

@@ -15,6 +15,8 @@ const STATUS: Record<ApiErrorCode, number> = {
   provider_unavailable: 503,
   provider_not_configured: 503,
   rate_limited: 429,
+  topic_rejected: 422,
+  topic_limit_reached: 409,
   internal_error: 500,
 };
 

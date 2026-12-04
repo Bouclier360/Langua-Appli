@@ -44,15 +44,29 @@ export default function Home() {
     ? Math.max(0, Math.floor((quota.voiceSecondsDailyLimit - quota.voiceSecondsUsedToday) / 60))
     : null;
 
-  const openSpeak = (path: '/talk' | '/text') => {
+  const openSpeak = (href: '/talk' | '/text' | '/talk?mode=companion') => {
     api.setLastProduct('speak').catch(() => undefined);
-    router.push(path);
+    router.push(href);
   };
 
   return (
     <Screen>
       <Title>Hi {profile.displayName}!</Title>
       <Body muted>Talk. Learn. Master.</Body>
+
+      <View style={styles.card}>
+        <Text style={{ fontSize: 20, fontWeight: '700' }}>Companion mode</Text>
+        <Body>
+          Busy working or driving? One tap and your partner starts talking with you, hands-free. Say
+          “stop” to end.
+        </Body>
+        <Button
+          label="Start companion"
+          onPress={() => openSpeak('/talk?mode=companion')}
+          disabled={minutesLeft === 0}
+        />
+        <Button label="My topics" variant="secondary" onPress={() => router.push('/topics')} />
+      </View>
 
       <View style={styles.card}>
         <Text style={{ fontSize: 20, fontWeight: '700' }}>LinguaLife Speak</Text>

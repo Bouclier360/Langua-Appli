@@ -1,4 +1,5 @@
 import {
+  END_CONVERSATION_TOOL,
   ProviderError,
   type VoiceSessionGrant,
   type VoiceSessionProvider,
@@ -61,6 +62,20 @@ export class OpenAIRealtimeProvider implements VoiceSessionProvider {
           },
           output: { voice: req.voice, speed: clamp(req.speakingSpeed, 0.25, 1.5) },
         },
+        ...(req.endConversationTool
+          ? {
+              tools: [
+                {
+                  type: 'function',
+                  name: END_CONVERSATION_TOOL,
+                  description:
+                    'End the conversation. Call it only when the learner clearly asks to stop or says goodbye, after you have said a short goodbye.',
+                  parameters: { type: 'object', properties: {}, additionalProperties: false },
+                },
+              ],
+              tool_choice: 'auto',
+            }
+          : {}),
       },
     };
   }

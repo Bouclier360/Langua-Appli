@@ -171,6 +171,27 @@ export const textMessageResponseSchema = z.object({
 });
 export type TextMessageResponse = z.infer<typeof textMessageResponseSchema>;
 
+/* ---------- Companion topics ("Mes sujets") ---------- */
+
+export const MAX_COMPANION_TOPICS = 20;
+
+export const createCompanionTopicSchema = z.object({
+  title: z.string().trim().min(2).max(80),
+  /** Optional details: vocabulary, context, what the learner wants to practise. */
+  notes: z.string().trim().max(1000).default(''),
+});
+export type CreateCompanionTopic = z.input<typeof createCompanionTopicSchema>;
+
+export const companionTopicSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  notes: z.string(),
+  createdAt: z.string(),
+});
+export type CompanionTopic = z.infer<typeof companionTopicSchema>;
+
+export const companionTopicListSchema = z.object({ topics: z.array(companionTopicSchema) });
+
 /* ---------- Errors ---------- */
 
 export const API_ERROR_CODES = [
@@ -188,6 +209,8 @@ export const API_ERROR_CODES = [
   'provider_unavailable',
   'provider_not_configured',
   'rate_limited',
+  'topic_rejected',
+  'topic_limit_reached',
   'internal_error',
 ] as const;
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

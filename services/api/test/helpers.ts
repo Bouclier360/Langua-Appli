@@ -2,8 +2,10 @@ import type { FastifyInstance } from 'fastify';
 import postgres from 'postgres';
 import {
   SimulationChatProvider,
+  SimulationModerator,
   SimulationVoiceProvider,
   type ChatProvider,
+  type ContentModerator,
   type VoiceSessionProvider,
 } from '@lingualife/ai-engine';
 import { createDatabase, runMigrations, seed, type DatabaseHandle } from '@lingualife/database';
@@ -32,6 +34,7 @@ export async function createTestApp(
   overrides: {
     voiceProvider?: VoiceSessionProvider;
     chatProvider?: ChatProvider;
+    moderator?: ContentModerator;
     env?: Record<string, string>;
   } = {},
 ): Promise<TestContext> {
@@ -53,6 +56,7 @@ export async function createTestApp(
     db: handle.db,
     voiceProvider: overrides.voiceProvider ?? new SimulationVoiceProvider(),
     chatProvider: overrides.chatProvider ?? new SimulationChatProvider(),
+    moderator: overrides.moderator ?? new SimulationModerator(),
     now: () => clock.now,
   });
   return { app, handle, clock };

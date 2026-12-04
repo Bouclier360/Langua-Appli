@@ -1,5 +1,8 @@
 import {
   apiErrorSchema,
+  companionTopicListSchema,
+  companionTopicSchema,
+  type CreateCompanionTopic,
   endVoiceSessionResponseSchema,
   meResponseSchema,
   profileResponseSchema,
@@ -85,6 +88,12 @@ export const api = {
     category: 'inappropriate' | 'incorrect_information' | 'harmful' | 'other';
     comment?: string;
   }) => request('POST', '/v1/safety/reports', null, body),
+  listTopics: (profileId: string) =>
+    request('GET', `/v1/profiles/${profileId}/topics`, companionTopicListSchema),
+  addTopic: (profileId: string, body: CreateCompanionTopic) =>
+    request('POST', `/v1/profiles/${profileId}/topics`, companionTopicSchema, body),
+  deleteTopic: (profileId: string, topicId: string) =>
+    request('DELETE', `/v1/profiles/${profileId}/topics/${topicId}`, null),
   deleteAccount: () => request('DELETE', '/v1/me', null, { confirm: 'DELETE' }),
 };
 
@@ -102,6 +111,10 @@ export function friendlyError(err: unknown): string {
       return 'Voice practice is temporarily unavailable. You can still practise by text.';
     case 'age_restricted':
       return 'This experience is not yet available for your age group.';
+    case 'topic_rejected':
+      return 'This topic is not allowed. Please choose a subject without violence, sexual content or other unsafe themes.';
+    case 'topic_limit_reached':
+      return err.message;
     case 'rate_limited':
       return 'Too many attempts. Please wait a moment.';
     default:

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Text, View } from 'react-native';
-import { router } from 'expo-router';
+import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useKeepAwake } from 'expo-keep-awake';
 import type { EndVoiceSessionRequest, StartVoiceSessionResponse } from '@lingualife/shared';
 import { Banner, Body, Button, Screen, colors, styles } from '../src/components/ui';
@@ -18,15 +18,24 @@ import {
 type Phase = 'idle' | 'starting' | 'live' | 'ending' | 'ended';
 type EndReason = EndVoiceSessionRequest['reason'];
 
+/** After the AI says goodbye, wait this long at most for its audio to finish. */
+const GOODBYE_GRACE_MS = 6_000;
+
 /**
- * LinguaLife Speak — free voice conversation (SPEC §97, Phase 1 goal).
+ * LinguaLife Speak — voice conversation (SPEC §97, Phase 1 goal).
  * The server decides the prompt, the time allowance and measures the duration; this screen
  * connects the microphone, shows what is happening, and enforces the time limit locally.
+ *
+ * `?mode=companion` is the one-tap companion mode for when the learner's hands and eyes are
+ * busy (working, driving): it starts immediately, shows almost nothing, keeps the screen on,
+ * and the learner can end it by voice ("stop", "bye").
  */
 export default function Talk() {
   useKeepAwake();
   const { me } = useMe();
   const profile = me?.profiles[0];
+  const params = useLocalSearchParams<{ mode?: string }>();
+  const companion = params.mode === 'companion';
 
   const [phase, setPhase] = useState<Phase>('idle');
   const [error, setError] = useState<string | null>(null);
@@ -86,7 +95,10 @@ export default function Talk() {
     setPhase('starting');
     let s: StartVoiceSessionResponse;
     try {
-      s = await api.startVoice({ profileId: profile.id, mode: 'free_talk' });
+      s = await api.startVoice({
+        profileId: profile.id,
+        mode: companion ? 'companion' : 'free_talk',
+      });
     } catch (err) {
       setError(friendlyError(err));
       setPhase('idle');
@@ -142,6 +154,26 @@ export default function Talk() {
   // Leaving the screen ends the session too (`end` is stable, so this runs on unmount only).
   useEffect(() => () => void end('user_ended'), [end]);
 
+  // Companion mode starts in one tap: the conversation begins as soon as the screen opens.
+  const autoStartedRef = useRef(false);
+  useEffect(() => {
+    if (!companion || !profile || autoStartedRef.current) return;
+    autoStartedRef.current = true;
+    void start();
+    // Runs once per screen: `start` is intentionally not a dependency.
+  }, [companion, profile]);
+
+  // The learner said goodbye: end once the AI has finished speaking (or after a short grace).
+  useEffect(() => {
+    if (!tracker.endRequested || phase !== 'live') return;
+    if (!tracker.aiSpeaking) {
+      void end('user_ended');
+      return;
+    }
+    const id = setTimeout(() => void end('user_ended'), GOODBYE_GRACE_MS);
+    return () => clearTimeout(id);
+  }, [tracker.endRequested, tracker.aiSpeaking, phase, end]);
+
   useEffect(() => {
     if (tracker.lastError) setError('The voice service reported a problem.');
   }, [tracker.lastError]);
@@ -161,16 +193,33 @@ export default function Talk() {
         ? 'Microphone off'
         : 'Your turn — speak whenever you like';
   const lastUser = [...tracker.turns].reverse().find((t) => t.role === 'user');
-  const subtitles = profile?.settings.subtitlesEnabled ?? true;
+  // No text to read in companion mode: the learner may be driving.
+  const subtitles = !companion && (profile?.settings.subtitlesEnabled ?? true);
 
   return (
     <Screen>
+      <Stack.Screen options={{ title: companion ? 'Companion' : 'Speak' }} />
       {session?.transport.kind === 'simulation' ? (
         <Banner>Simulation mode (development only): no real AI voice is connected.</Banner>
       ) : null}
       {error ? <Banner tone="error">{error}</Banner> : null}
 
-      {phase === 'idle' || phase === 'starting' ? (
+      {companion && (phase === 'idle' || phase === 'starting') ? (
+        <View style={{ gap: 12 }}>
+          <Body>
+            {phase === 'starting'
+              ? 'Starting your companion…'
+              : 'Your companion is ready when you are.'}
+          </Body>
+          <Button
+            label="Start companion"
+            onPress={() => void start()}
+            loading={phase === 'starting'}
+          />
+        </View>
+      ) : null}
+
+      {!companion && (phase === 'idle' || phase === 'starting') ? (
         <View style={{ gap: 12 }}>
           <Body>
             Talk about anything: your day, your plans, your interests. Your partner speaks slowly
@@ -213,6 +262,13 @@ export default function Talk() {
             </Text>
             <Body muted>{formatClock(remaining)} left in this session</Body>
           </View>
+
+          {companion ? (
+            <Body muted>
+              Say “stop” or “bye” to end. If you are driving, keep your eyes on the road: you never
+              need to look at or touch the screen.
+            </Body>
+          ) : null}
 
           {subtitles ? (
             <View style={styles.card}>

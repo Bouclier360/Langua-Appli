@@ -93,6 +93,18 @@ describe('reduceRealtimeEvent', () => {
     ).toBe(0);
   });
 
+  it('flags a voice request to end the conversation', () => {
+    let s = initialTrackerState();
+    s = apply(s, { type: 'response.function_call_arguments.done', name: 'other_tool' }, 1);
+    expect(s.endRequested).toBe(false);
+    s = apply(
+      s,
+      { type: 'response.function_call_arguments.done', name: 'end_conversation', arguments: '{}' },
+      2,
+    );
+    expect(s.endRequested).toBe(true);
+  });
+
   it('records provider errors', () => {
     const s = apply(initialTrackerState(), { type: 'error', error: { message: 'boom' } }, 1);
     expect(s.lastError).toBe('boom');

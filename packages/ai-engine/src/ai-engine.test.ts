@@ -15,6 +15,16 @@ const req: VoiceSessionRequest = {
 };
 
 describe('OpenAIRealtimeProvider', () => {
+  it('adds the end_conversation function only when asked', () => {
+    const p = new OpenAIRealtimeProvider({ apiKey: 'sk-test' });
+    expect(p.buildClientSecretBody(req).session).not.toHaveProperty('tools');
+    const body = p.buildClientSecretBody({ ...req, endConversationTool: true }) as {
+      session: { tools: { name: string }[]; tool_choice: string };
+    };
+    expect(body.session.tools.map((t) => t.name)).toEqual(['end_conversation']);
+    expect(body.session.tool_choice).toBe('auto');
+  });
+
   it('fails clearly when no API key is configured', async () => {
     const p = new OpenAIRealtimeProvider({ apiKey: undefined });
     await expect(p.createSession(req)).rejects.toMatchObject({ kind: 'not_configured' });

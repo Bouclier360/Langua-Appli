@@ -29,6 +29,8 @@ export interface VoiceTrackerState {
   /** End-of-speech → first AI audio, in ms. */
   latencySamplesMs: number[];
   lastError: string | null;
+  /** The learner asked to stop by voice; the AI called `end_conversation` (companion mode). */
+  endRequested: boolean;
   /** Internal: when the learner stopped speaking (epoch ms). */
   speechStoppedAt: number | null;
 }
@@ -53,6 +55,7 @@ export function initialTrackerState(): VoiceTrackerState {
     },
     latencySamplesMs: [],
     lastError: null,
+    endRequested: false,
     speechStoppedAt: null,
   };
 }
@@ -60,6 +63,7 @@ export function initialTrackerState(): VoiceTrackerState {
 /** Minimal shape of the server events we read. Unknown events are ignored. */
 interface RealtimeEvent {
   type?: unknown;
+  name?: unknown;
   transcript?: unknown;
   delta?: unknown;
   error?: { message?: unknown } | null;
@@ -164,6 +168,10 @@ export function reduceRealtimeEvent(
       usage.text_output_tokens += n(outD.text_tokens);
       return { ...state, usage };
     }
+
+    // The model asks the app to end the session (companion mode, learner said goodbye).
+    case 'response.function_call_arguments.done':
+      return event.name === 'end_conversation' ? { ...state, endRequested: true } : state;
 
     case 'error': {
       const message =

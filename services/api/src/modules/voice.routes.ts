@@ -26,6 +26,7 @@ import {
   isUuid,
   type Actor,
 } from './access';
+import { listTopics } from './topics.routes';
 import { assertPlatformBudget, expireStaleSessions, reserveVoiceAllowance } from './quota';
 import { audit, percentile, recordEstimatedCost, recordUsage, type UsageContext } from './usage';
 
@@ -94,6 +95,12 @@ export function registerVoiceRoutes(app: FastifyInstance, ctx: AppContext): void
       });
       await assertPlatformBudget(db, config.PLATFORM_MONTHLY_BUDGET_USD, now);
 
+      // Companion mode uses the learner's saved (already moderated) topics.
+      const savedTopics =
+        body.mode === 'companion'
+          ? (await listTopics(db, profile.id)).map((t) => ({ title: t.title, notes: t.notes }))
+          : undefined;
+
       let built;
       try {
         built = buildSpeakSessionPrompt(
@@ -110,6 +117,7 @@ export function registerVoiceRoutes(app: FastifyInstance, ctx: AppContext): void
             },
             targetLanguage: profile.targetLanguage as never,
             topic: body.topic,
+            savedTopics,
             capabilities: { webRetrieval: await isFlagEnabled(db, 'speak.web_retrieval') },
           },
           // Ages were checked against feature flags above; the builder re-checks as defence in depth.
@@ -155,6 +163,7 @@ export function registerVoiceRoutes(app: FastifyInstance, ctx: AppContext): void
           turnTaking: built.turnTaking,
           credentialTtlSeconds: config.VOICE_CREDENTIAL_TTL_SECONDS,
           safetyIdentifier: safetyIdentifier(actor.userId, config.SAFETY_ID_SALT),
+          endConversationTool: body.mode === 'companion',
         });
       } catch (err) {
         await db

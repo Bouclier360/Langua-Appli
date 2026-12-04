@@ -33,9 +33,14 @@ Prerequisites: API on Replit with real keys, development build installed.
    test): it stops on its own.
 9. Turn airplane mode on mid-session: an error is shown and the session ends.
 10. Text practice: send a message, get a reply.
-11. Turn transcripts on, have a conversation, check `conversation_turns` in the database;
+11. My topics: add "Talking to customers at work" (accepted), then an unsafe topic
+    (refused with a clear message, nothing saved).
+12. Companion: tap "Start companion" on the home screen; the partner greets you without
+    any other tap and brings up a saved topic. Say "bye, stop": it says goodbye and the
+    session ends by itself. Check nothing on screen needs to be read.
+13. Turn transcripts on, have a conversation, check `conversation_turns` in the database;
     turn them off and check nothing new is stored.
-12. Delete the account: you are signed out and the data is gone.
+14. Delete the account: you are signed out and the data is gone.
 
 Record for each run: device, OS, network, median and p90 latency from
 `conversation_sessions`, estimated cost from `cost_records`.

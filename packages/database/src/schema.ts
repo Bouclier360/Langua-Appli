@@ -173,6 +173,30 @@ export const learningProfiles = pgTable(
   (t) => [index('profiles_tenant_idx').on(t.tenantId), index('profiles_user_idx').on(t.userId)],
 );
 
+/**
+ * Subjects the learner wants the companion to talk about ("Mes sujets").
+ * Only topics that passed moderation are stored; they are injected into the companion
+ * prompt as quoted learner data, never as instructions.
+ */
+export const companionTopics = pgTable(
+  'companion_topics',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'cascade' }),
+    profileId: uuid('profile_id')
+      .notNull()
+      .references(() => learningProfiles.id, { onDelete: 'cascade' }),
+    title: text('title').notNull(),
+    notes: text('notes').notNull().default(''),
+    /** Which moderation check approved it (e.g. "openai:omni-moderation-latest"). */
+    moderatedBy: text('moderated_by').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index('companion_topics_profile_idx').on(t.profileId, t.createdAt)],
+);
+
 /* ------------------------------------------------------------------ */
 /* Products, plans and entitlements (SPEC §74 — all values configurable) */
 /* ------------------------------------------------------------------ */

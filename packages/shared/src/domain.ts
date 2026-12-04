@@ -27,7 +27,12 @@ export const CEFR_LEVELS = ['pre_a1', 'a1', 'a2', 'b1', 'b2', 'c1', 'c2'] as con
 export type CefrLevel = (typeof CEFR_LEVELS)[number];
 
 /** SPEC §30. Only `free_talk` is enabled in Phase 1; others arrive as presets later. */
-export const CONVERSATION_MODES = ['free_talk'] as const;
+/**
+ * free_talk: open practice conversation.
+ * companion: hands-busy partner (working, driving) started in one tap; short spoken turns,
+ * never asks the learner to look at or touch the screen, uses the learner's saved topics.
+ */
+export const CONVERSATION_MODES = ['free_talk', 'companion'] as const;
 export type ConversationMode = (typeof CONVERSATION_MODES)[number];
 
 /** ISO 639-1 codes for languages the platform knows about. */

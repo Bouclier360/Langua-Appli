@@ -25,6 +25,7 @@ const envSchema = z.object({
   OPENAI_REALTIME_MODEL: z.string().default('gpt-realtime-2.1-mini'),
   OPENAI_REALTIME_VOICE: z.string().default('marin'),
   OPENAI_TRANSCRIPTION_MODEL: z.string().default('gpt-4o-mini-transcribe'),
+  OPENAI_MODERATION_MODEL: z.string().default('omni-moderation-latest'),
   VOICE_CREDENTIAL_TTL_SECONDS: z.coerce.number().int().min(30).max(3600).default(120),
 
   CHAT_PROVIDER: z.enum(['anthropic', 'simulation']).default('anthropic'),

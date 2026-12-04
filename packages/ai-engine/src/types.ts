@@ -19,7 +19,15 @@ export interface VoiceSessionRequest {
   credentialTtlSeconds: number;
   /** Stable, non-identifying hash of the end user, for provider abuse monitoring. */
   safetyIdentifier: string;
+  /**
+   * Lets the learner end the conversation by voice ("bye, stop"): the model calls the
+   * `end_conversation` function and the app closes the session (companion mode).
+   */
+  endConversationTool?: boolean;
 }
+
+/** Name of the voice function the app listens for to end a session hands-free. */
+export const END_CONVERSATION_TOOL = 'end_conversation';
 
 export interface VoiceSessionGrant {
   provider: string;
