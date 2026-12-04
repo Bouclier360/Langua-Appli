@@ -1,0 +1,20 @@
+# Replit configuration for the LinguaLife API (the mobile app is built with EAS, not on Replit).
+# See docs/REPLIT_SETUP.md.
+modules = ["nodejs-22", "postgresql-16"]
+run = "pnpm install --frozen-lockfile && pnpm dev"
+
+[nix]
+channel = "stable-24_05"
+
+[env]
+NODE_ENV = "development"
+PORT = "3000"
+
+[[ports]]
+localPort = 3000
+externalPort = 80
+
+[deployment]
+deploymentTarget = "vm"
+build = ["sh", "-c", "pnpm install --frozen-lockfile && pnpm typecheck"]
+run = ["sh", "-c", "NODE_ENV=production pnpm start"]

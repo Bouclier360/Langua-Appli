@@ -1,0 +1,27 @@
+{
+  "name": "lingualife",
+  "private": true,
+  "version": "0.1.0",
+  "description": "LinguaLife AI — Talk. Learn. Master. Monorepo.",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @lingualife/api dev",
+    "dev:mobile": "pnpm --filter @lingualife/mobile start",
+    "start": "pnpm --filter @lingualife/api start",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "db:generate": "pnpm --filter @lingualife/database generate",
+    "db:migrate": "pnpm --filter @lingualife/database migrate",
+    "db:seed": "pnpm --filter @lingualife/database seed"
+  },
+  "devDependencies": {
+    "prettier": "3.6.2",
+    "turbo": "2.11.13",
+    "typescript": "5.9.3"
+  }
+}

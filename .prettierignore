@@ -1,0 +1,6 @@
+node_modules
+dist
+.expo
+pnpm-lock.yaml
+packages/database/drizzle
+docs/SPEC.md
