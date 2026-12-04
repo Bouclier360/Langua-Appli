@@ -39,11 +39,14 @@ Still open: D6 (database region), D10 (developer accounts and API keys), D11, D1
 - Companion mode (added 2026-12-04 at the owner's request): one-tap start from the home
   screen, driving-safe prompt, end by voice, no on-screen text; "My topics" screen with
   server-side moderation of every topic.
+- Bilingual interface (French / English), chosen from the phone's language and region,
+  changeable in Settings and on the sign-in screen, saved on the account.
 
 ## Verified
 
-- 55 automated tests pass: 25 API integration tests on real PostgreSQL, 11 prompt
-  builder, 12 provider adapter and moderation, 7 mobile event-handling tests.
+- 61 automated tests pass: 26 API integration tests on real PostgreSQL, 11 prompt
+  builder, 12 provider adapter and moderation, 12 mobile tests (voice events, language
+  detection, French/English dictionaries complete).
 - Real API server smoke test with cookie authentication as the Expo client sends it:
   sign-up, onboarding, voice session start/end, text message (simulation providers).
 - Mobile JavaScript bundle builds for Android (`expo export`), and the native config
@@ -74,6 +77,10 @@ Still open: D6 (database region), D10 (developer accounts and API keys), D11, D1
 - Consent texts are referenced by version only; the legal documents themselves are still
   to be written.
 - pgvector is not used in Phase 1.
+- Server error messages stay in English; the app shows its own translated message for
+  each error code. Sign-in errors are shown as one generic translated message.
+- The French translation was written by the developer and should be proofread by a
+  native speaker before release.
 - Companion mode needs the app to stay open with the screen on (for example on a car
   mount): locking the phone or switching to another app (such as a GPS app) ends the
   session. Keeping the conversation alive in the background needs native work (iOS

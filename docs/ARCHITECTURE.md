@@ -61,6 +61,17 @@ refused (fail closed). Saved topics are injected into the prompt as quoted learn
 Voice wake-up ("Hey Lingua") was considered and dropped by the owner as too complex
 (2026-12-04): the companion starts with one tap.
 
+## Interface language
+
+The app interface is available in French and English (`apps/mobile/src/i18n`). By default
+it follows the phone: French or English if the phone uses one of them, otherwise French in
+French-speaking regions (for example Haiti, Senegal, Côte d'Ivoire) and English elsewhere.
+The learner can choose another language on the sign-in screen or in Settings; the choice is
+stored on the device and on the account (`user_preferences.ui_language`), so it follows them
+to a new phone. The interface language is independent of the language being learned
+(English) and of the native language used for English Rescue. The iOS microphone permission
+text is translated too (`apps/mobile/locales`).
+
 ## Data model (Phase 1)
 
 Better Auth tables (`user`, `session`, `account`, `verification`), then `tenants`,
@@ -78,6 +89,7 @@ Better Auth tables (`user`, `session`, `account`, `verification`), then `tenants
 | GET      | `/v1/me`                            | User, onboarding state, profiles, enabled products            |
 | POST     | `/v1/onboarding`                    | Creates tenant, profile, consents, default plan (adults only) |
 | PATCH    | `/v1/profiles/:id/settings`         | Correction mode, speed, subtitles, transcripts                |
+| PUT      | `/v1/me/ui-language`                | Interface language: `fr`, `en`, or `null` to follow the phone |
 | PUT      | `/v1/me/last-product`               | Remembers the last product used                               |
 | GET      | `/v1/quota?profileId=`              | Remaining voice seconds and text messages today               |
 | POST     | `/v1/voice/sessions`                | Starts a voice session, returns an ephemeral credential       |

@@ -35,6 +35,10 @@ export type CefrLevel = (typeof CEFR_LEVELS)[number];
 export const CONVERSATION_MODES = ['free_talk', 'companion'] as const;
 export type ConversationMode = (typeof CONVERSATION_MODES)[number];
 
+/** Languages the app interface is available in (independent of the language learned). */
+export const UI_LANGUAGES = ['en', 'fr'] as const;
+export type UiLanguage = (typeof UI_LANGUAGES)[number];
+
 /** ISO 639-1 codes for languages the platform knows about. */
 export const LANGUAGE_CODES = ['en', 'fr', 'es', 'pt', 'de', 'ht'] as const;
 export type LanguageCode = (typeof LANGUAGE_CODES)[number];

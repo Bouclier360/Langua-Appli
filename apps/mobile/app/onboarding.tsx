@@ -4,6 +4,7 @@ import type { CefrLevel, LanguageCode } from '@lingualife/shared';
 import { Banner, Body, Button, Choice, Field, Screen, Title, Toggle } from '../src/components/ui';
 import { api, friendlyError } from '../src/lib/api';
 import { useMe } from '../src/lib/me-context';
+import { useI18n } from '../src/i18n';
 
 /** Version of the legal texts shown here; must match the API's CONSENT_VERSION. */
 const CONSENT_VERSION = '2026-12';
@@ -17,22 +18,23 @@ const LANGUAGES: { value: LanguageCode; label: string }[] = [
   { value: 'en', label: 'English' },
 ];
 const LEVELS: { value: CefrLevel; label: string }[] = [
-  { value: 'pre_a1', label: 'Total beginner' },
+  { value: 'pre_a1', label: '' }, // label set from translations
   { value: 'a1', label: 'A1' },
   { value: 'a2', label: 'A2' },
   { value: 'b1', label: 'B1' },
   { value: 'b2', label: 'B2' },
   { value: 'c1', label: 'C1+' },
 ];
-const GOALS = [
-  { value: 'practice_speaking', label: 'Speak with confidence' },
-  { value: 'professional_english', label: 'English for work' },
-  { value: 'learn_language', label: 'Learn the language' },
-] as const;
-type Goal = (typeof GOALS)[number]['value'];
+const GOALS = ['practice_speaking', 'professional_english', 'learn_language'] as const;
+type Goal = (typeof GOALS)[number];
 
 export default function Onboarding() {
   const { me, refresh } = useMe();
+  const { t } = useI18n();
+  const levels = LEVELS.map((l) =>
+    l.value === 'pre_a1' ? { ...l, label: t('onb.level.pre_a1') } : l,
+  );
+  const goals = GOALS.map((g) => ({ value: g, label: t(`onb.goal.${g}`) }));
   const [displayName, setDisplayName] = useState(me?.user.name ?? '');
   const [isAdult, setIsAdult] = useState(false);
   const [nativeLanguage, setNativeLanguage] = useState<LanguageCode>('fr');
@@ -62,7 +64,7 @@ export default function Onboarding() {
       await refresh();
       router.replace('/');
     } catch (err) {
-      setError(friendlyError(err));
+      setError(friendlyError(err, t));
     } finally {
       setBusy(false);
     }
@@ -70,48 +72,25 @@ export default function Onboarding() {
 
   return (
     <Screen>
-      <Title>Let's set up your practice</Title>
+      <Title>{t('onb.title')}</Title>
       {error ? <Banner tone="error">{error}</Banner> : null}
-      <Field
-        label="What should your partner call you?"
-        value={displayName}
-        onChangeText={setDisplayName}
-      />
+      <Field label={t('onb.name')} value={displayName} onChangeText={setDisplayName} />
       <Choice
-        label="Your native language"
+        label={t('onb.native')}
         options={LANGUAGES}
         value={nativeLanguage}
         onChange={setNativeLanguage}
       />
-      <Choice
-        label="Your English level (a guess is fine)"
-        options={LEVELS}
-        value={level}
-        onChange={setLevel}
-      />
-      <Choice label="Your goal" options={GOALS} value={goal} onChange={setGoal} />
+      <Choice label={t('onb.level')} options={levels} value={level} onChange={setLevel} />
+      <Choice label={t('onb.goal')} options={goals} value={goal} onChange={setGoal} />
 
-      <Toggle label="I am 18 years old or older." value={isAdult} onChange={setIsAdult} />
-      <Body muted>
-        LinguaLife is currently available for adults only. Teen and child experiences will come
-        later with parental controls.
-      </Body>
-      <Toggle
-        label="I accept the Terms of Use and the Privacy Policy."
-        value={terms}
-        onChange={setTerms}
-      />
-      <Toggle
-        label="I agree that my voice and messages are processed by AI providers to run my conversations. Recordings are not kept, and transcripts are off unless I turn them on."
-        value={aiConsent}
-        onChange={setAiConsent}
-      />
-      <Body muted>
-        You are talking with an AI, not a human. It can make mistakes and does not give medical,
-        legal or financial advice.
-      </Body>
+      <Toggle label={t('onb.adult')} value={isAdult} onChange={setIsAdult} />
+      <Body muted>{t('onb.adultNote')}</Body>
+      <Toggle label={t('onb.terms')} value={terms} onChange={setTerms} />
+      <Toggle label={t('onb.ai')} value={aiConsent} onChange={setAiConsent} />
+      <Body muted>{t('onb.aiNote')}</Body>
       <Button
-        label="Continue"
+        label={t('onb.continue')}
         onPress={() => void submit()}
         loading={busy}
         disabled={!displayName.trim() || !isAdult || !terms || !aiConsent}

@@ -98,6 +98,8 @@ export const userPreferences = pgTable('user_preferences', {
     .references(() => user.id, { onDelete: 'cascade' }),
   /** SPEC §10: remember the last selected product. */
   lastProduct: text('last_product'),
+  /** Interface language chosen by the user ('en' | 'fr'); null = follow the device. */
+  uiLanguage: text('ui_language'),
   /** SPEC §9 platform role. Support staff get no automatic access to private content. */
   platformRole: text('platform_role').notNull().default('user'),
   updatedAt: updatedAt(),

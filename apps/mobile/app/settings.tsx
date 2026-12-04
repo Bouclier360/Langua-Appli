@@ -2,25 +2,24 @@ import { useState } from 'react';
 import { Alert } from 'react-native';
 import { router } from 'expo-router';
 import type { CorrectionMode, UpdateProfileSettings } from '@lingualife/shared';
+import { LanguagePicker } from '../src/components/LanguagePicker';
 import { Banner, Body, Button, Choice, Screen, Title, Toggle } from '../src/components/ui';
+import { useI18n } from '../src/i18n';
 import { api, friendlyError } from '../src/lib/api';
 import { authClient } from '../src/lib/auth-client';
 import { useMe } from '../src/lib/me-context';
 
-const CORRECTION: { value: CorrectionMode; label: string }[] = [
-  { value: 'conversation_only', label: 'Just talk' },
-  { value: 'gentle', label: 'Gentle' },
-  { value: 'balanced', label: 'Balanced' },
-  { value: 'intensive', label: 'Correct me a lot' },
-];
+const CORRECTION_MODES = ['conversation_only', 'gentle', 'balanced', 'intensive'] as const;
 const SPEEDS = [
-  { value: '0.8', label: 'Slower' },
-  { value: '1', label: 'Normal' },
-  { value: '1.15', label: 'Faster' },
+  { value: '0.8', key: 'settings.speed.slow' },
+  { value: '1', key: 'settings.speed.normal' },
+  { value: '1.15', key: 'settings.speed.fast' },
 ] as const;
+type Speed = (typeof SPEEDS)[number]['value'];
 
 export default function Settings() {
   const { me, refresh } = useMe();
+  const { t } = useI18n();
   const profile = me?.profiles[0];
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -33,7 +32,7 @@ export default function Settings() {
       await api.updateSettings(profile.id, patch);
       await refresh();
     } catch (err) {
-      setError(friendlyError(err));
+      setError(friendlyError(err, t));
     }
   };
 
@@ -44,62 +43,60 @@ export default function Settings() {
   };
 
   const deleteAccount = () =>
-    Alert.alert(
-      'Delete your account?',
-      'This permanently deletes your account, profile, settings and any saved transcripts.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: async () => {
-            setBusy(true);
-            try {
-              await api.deleteAccount();
-              await signOut();
-            } catch (err) {
-              setError(friendlyError(err));
-            } finally {
-              setBusy(false);
-            }
-          },
+    Alert.alert(t('settings.deleteTitle'), t('settings.deleteBody'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      {
+        text: t('common.delete'),
+        style: 'destructive',
+        onPress: async () => {
+          setBusy(true);
+          try {
+            await api.deleteAccount();
+            await signOut();
+          } catch (err) {
+            setError(friendlyError(err, t));
+          } finally {
+            setBusy(false);
+          }
         },
-      ],
-    );
+      },
+    ]);
 
   return (
     <Screen>
-      <Title>Settings</Title>
+      <Title>{t('settings.title')}</Title>
       {error ? <Banner tone="error">{error}</Banner> : null}
-      <Choice
-        label="How should your partner correct you?"
-        options={CORRECTION}
+      <LanguagePicker />
+      <Choice<CorrectionMode>
+        label={t('settings.correction')}
+        options={CORRECTION_MODES.map((m) => ({ value: m, label: t(`settings.correction.${m}`) }))}
         value={s.correctionMode}
         onChange={(v) => void update({ correctionMode: v })}
       />
-      <Choice
-        label="Speaking speed"
-        options={SPEEDS}
-        value={
-          (SPEEDS.find((o) => Number(o.value) === s.speakingSpeed)?.value ?? null) as
-            | (typeof SPEEDS)[number]['value']
-            | null
-        }
+      <Choice<Speed>
+        label={t('settings.speed')}
+        options={SPEEDS.map((o) => ({ value: o.value, label: t(o.key) }))}
+        value={SPEEDS.find((o) => Number(o.value) === s.speakingSpeed)?.value ?? null}
         onChange={(v) => void update({ speakingSpeed: Number(v) })}
       />
       <Toggle
-        label="Show subtitles"
+        label={t('settings.subtitles')}
         value={s.subtitlesEnabled}
         onChange={(v) => void update({ subtitlesEnabled: v })}
       />
       <Toggle
-        label="Keep text transcripts of my voice conversations"
+        label={t('settings.transcripts')}
         value={s.keepTranscripts}
         onChange={(v) => void update({ keepTranscripts: v })}
       />
-      <Body muted>Audio is never stored. Transcripts are off by default.</Body>
-      <Button label="Sign out" variant="secondary" onPress={() => void signOut()} />
-      <Button label="Delete my account" variant="danger" onPress={deleteAccount} loading={busy} />
+      <Body muted>{t('settings.privacy')}</Body>
+      <Button label={t('settings.signOut')} variant="secondary" onPress={() => void signOut()} />
+      <Button
+        label={t('settings.delete')}
+        variant="danger"
+        onPress={deleteAccount}
+        loading={busy}
+      />
     </Screen>
   );
 }

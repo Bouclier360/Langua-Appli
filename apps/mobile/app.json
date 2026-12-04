@@ -34,6 +34,15 @@
       "expo-secure-store",
       "expo-web-browser",
       [
+        "expo-localization",
+        {
+          "supportedLocales": {
+            "ios": ["en", "fr"],
+            "android": ["en", "fr"]
+          }
+        }
+      ],
+      [
         "@config-plugins/react-native-webrtc",
         {
           "microphonePermission": "LinguaLife uses the microphone so you can speak with your AI language partner."
@@ -42,6 +51,10 @@
     ],
     "experiments": {
       "typedRoutes": false
+    },
+    "locales": {
+      "en": "./locales/en.json",
+      "fr": "./locales/fr.json"
     }
   }
 }

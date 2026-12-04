@@ -5,6 +5,7 @@ import { MAX_COMPANION_TOPICS, type CompanionTopic } from '@lingualife/shared';
 import { Banner, Body, Button, Field, Screen, Title, colors, styles } from '../src/components/ui';
 import { api, friendlyError } from '../src/lib/api';
 import { useMe } from '../src/lib/me-context';
+import { useI18n } from '../src/i18n';
 
 /**
  * "Mes sujets": the learner lists subjects the companion should talk about.
@@ -13,6 +14,7 @@ import { useMe } from '../src/lib/me-context';
  */
 export default function Topics() {
   const { me } = useMe();
+  const { t } = useI18n();
   const profile = me?.profiles[0];
   const [topics, setTopics] = useState<CompanionTopic[]>([]);
   const [title, setTitle] = useState('');
@@ -26,9 +28,9 @@ export default function Topics() {
     try {
       setTopics((await api.listTopics(profile.id)).topics);
     } catch (err) {
-      setError(friendlyError(err));
+      setError(friendlyError(err, t));
     }
-  }, [profile]);
+  }, [profile, t]);
 
   useFocusEffect(
     useCallback(() => {
@@ -44,12 +46,12 @@ export default function Topics() {
     setInfo(null);
     try {
       const topic = await api.addTopic(profile.id, { title: title.trim(), notes: notes.trim() });
-      setTopics((t) => [topic, ...t]);
+      setTopics((list) => [topic, ...list]);
       setTitle('');
       setNotes('');
-      setInfo('Topic saved. Your companion will use it in your next conversation.');
+      setInfo(t('topics.saved'));
     } catch (err) {
-      setError(friendlyError(err));
+      setError(friendlyError(err, t));
     } finally {
       setBusy(false);
     }
@@ -59,62 +61,60 @@ export default function Topics() {
     setError(null);
     try {
       await api.deleteTopic(profile.id, id);
-      setTopics((t) => t.filter((x) => x.id !== id));
+      setTopics((list) => list.filter((x) => x.id !== id));
     } catch (err) {
-      setError(friendlyError(err));
+      setError(friendlyError(err, t));
     }
   };
 
   return (
     <Screen>
-      <Title>My topics</Title>
-      <Body muted>
-        Add the subjects you want to practise: your job, a trip, a hobby, an interview… Your
-        companion will bring them up. Violent, sexual, hateful or other unsafe subjects are not
-        accepted.
-      </Body>
+      <Title>{t('topics.title')}</Title>
+      <Body muted>{t('topics.intro')}</Body>
       {error ? <Banner tone="error">{error}</Banner> : null}
       {info ? <Banner>{info}</Banner> : null}
 
       <Field
-        label="Topic"
+        label={t('topics.topic')}
         value={title}
         onChangeText={setTitle}
         maxLength={80}
-        placeholder="e.g. Talking to customers at work"
+        placeholder={t('topics.topicPlaceholder')}
       />
       <Field
-        label="Details (optional): words or situations to practise"
+        label={t('topics.details')}
         value={notes}
         onChangeText={setNotes}
         maxLength={1000}
         multiline
-        placeholder="e.g. greeting customers, explaining prices, saying sorry"
+        placeholder={t('topics.detailsPlaceholder')}
       />
       <Button
-        label="Add topic"
+        label={t('topics.add')}
         onPress={() => void add()}
         loading={busy}
         disabled={title.trim().length < 2 || topics.length >= MAX_COMPANION_TOPICS}
       />
 
-      {topics.map((t) => (
-        <View key={t.id} style={[styles.card, { flexDirection: 'row', alignItems: 'center' }]}>
+      {topics.map((topic) => (
+        <View key={topic.id} style={[styles.card, { flexDirection: 'row', alignItems: 'center' }]}>
           <View style={{ flex: 1, gap: 4 }}>
-            <Text style={{ fontSize: 16, fontWeight: '600', color: colors.text }}>{t.title}</Text>
-            {t.notes ? <Body muted>{t.notes}</Body> : null}
+            <Text style={{ fontSize: 16, fontWeight: '600', color: colors.text }}>
+              {topic.title}
+            </Text>
+            {topic.notes ? <Body muted>{topic.notes}</Body> : null}
           </View>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Delete topic ${t.title}`}
-            onPress={() => void remove(t.id)}
+            accessibilityLabel={t('topics.deleteLabel', { title: topic.title })}
+            onPress={() => void remove(topic.id)}
             style={{ padding: 8 }}
           >
-            <Text style={{ color: colors.danger, fontWeight: '600' }}>Delete</Text>
+            <Text style={{ color: colors.danger, fontWeight: '600' }}>{t('common.delete')}</Text>
           </Pressable>
         </View>
       ))}
-      {topics.length === 0 ? <Body muted>No topics yet.</Body> : null}
+      {topics.length === 0 ? <Body muted>{t('topics.none')}</Body> : null}
     </Screen>
   );
 }

@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSMicrophoneUsageDescription": "LinguaLife utilise le micro pour que vous puissiez parler avec votre partenaire de langue IA.",
+    "CFBundleDisplayName": "LinguaLife"
+  }
+}

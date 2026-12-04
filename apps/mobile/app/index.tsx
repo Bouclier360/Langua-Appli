@@ -6,11 +6,13 @@ import { Banner, Body, Button, Screen, Title, styles } from '../src/components/u
 import { api } from '../src/lib/api';
 import { authClient } from '../src/lib/auth-client';
 import { useMe } from '../src/lib/me-context';
+import { useI18n } from '../src/i18n';
 
 /** Home: session gate, then the product selector (only Speak is enabled in Phase 1). */
 export default function Home() {
   const session = authClient.useSession();
   const { me, loading, error, refresh } = useMe();
+  const { t } = useI18n();
   const [quota, setQuota] = useState<QuotaStatus | null>(null);
   const profile = me?.profiles[0];
 
@@ -33,7 +35,7 @@ export default function Home() {
     return (
       <Screen>
         <Banner tone="error">{error}</Banner>
-        <Button label="Try again" onPress={() => void refresh()} />
+        <Button label={t('common.tryAgain')} onPress={() => void refresh()} />
       </Screen>
     );
   }
@@ -51,42 +53,51 @@ export default function Home() {
 
   return (
     <Screen>
-      <Title>Hi {profile.displayName}!</Title>
-      <Body muted>Talk. Learn. Master.</Body>
+      <Title>{t('home.hi', { name: profile.displayName })}</Title>
+      <Body muted>{t('home.tagline')}</Body>
 
       <View style={styles.card}>
-        <Text style={{ fontSize: 20, fontWeight: '700' }}>Companion mode</Text>
-        <Body>
-          Busy working or driving? One tap and your partner starts talking with you, hands-free. Say
-          “stop” to end.
-        </Body>
+        <Text style={{ fontSize: 20, fontWeight: '700' }}>{t('home.companionTitle')}</Text>
+        <Body>{t('home.companionBody')}</Body>
         <Button
-          label="Start companion"
+          label={t('home.startCompanion')}
           onPress={() => openSpeak('/talk?mode=companion')}
           disabled={minutesLeft === 0}
         />
-        <Button label="My topics" variant="secondary" onPress={() => router.push('/topics')} />
+        <Button
+          label={t('home.myTopics')}
+          variant="secondary"
+          onPress={() => router.push('/topics')}
+        />
       </View>
 
       <View style={styles.card}>
-        <Text style={{ fontSize: 20, fontWeight: '700' }}>LinguaLife Speak</Text>
-        <Body>Practise speaking English with a patient AI partner. Mistakes are welcome.</Body>
+        <Text style={{ fontSize: 20, fontWeight: '700' }}>{t('home.speakTitle')}</Text>
+        <Body>{t('home.speakBody')}</Body>
         {minutesLeft !== null ? (
           <Body muted>
             {minutesLeft > 0
-              ? `${minutesLeft} min of voice practice left today`
-              : "Today's voice practice is used up. Text practice is still available."}
+              ? t('home.minutesLeft', { minutes: minutesLeft })
+              : t('home.noMinutesLeft')}
           </Body>
         ) : null}
         <Button
-          label="Start talking"
+          label={t('home.startTalking')}
           onPress={() => openSpeak('/talk')}
           disabled={minutesLeft === 0}
         />
-        <Button label="Practise by text" variant="secondary" onPress={() => openSpeak('/text')} />
+        <Button
+          label={t('home.practiseText')}
+          variant="secondary"
+          onPress={() => openSpeak('/text')}
+        />
       </View>
 
-      <Button label="Settings" variant="secondary" onPress={() => router.push('/settings')} />
+      <Button
+        label={t('home.settings')}
+        variant="secondary"
+        onPress={() => router.push('/settings')}
+      />
     </Screen>
   );
 }

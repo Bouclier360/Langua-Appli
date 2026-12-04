@@ -15,11 +15,13 @@ import {
   type OnboardingRequest,
   type StartVoiceSessionRequest,
   type TextMessageRequest,
+  type UiLanguage,
   type UpdateProfileSettings,
 } from '@lingualife/shared';
 import type { z } from 'zod';
 import { authClient } from './auth-client';
 import { API_URL } from './config';
+import type { TFunction } from '../i18n';
 
 export class ApiRequestError extends Error {
   constructor(
@@ -72,6 +74,8 @@ export const api = {
   onboard: (body: OnboardingRequest) => request('POST', '/v1/onboarding', meResponseSchema, body),
   updateSettings: (profileId: string, body: UpdateProfileSettings) =>
     request('PATCH', `/v1/profiles/${profileId}/settings`, profileResponseSchema, body),
+  setUiLanguage: (uiLanguage: UiLanguage | null) =>
+    request('PUT', '/v1/me/ui-language', null, { uiLanguage }),
   setLastProduct: (product: 'speak') => request('PUT', '/v1/me/last-product', null, { product }),
   quota: (profileId: string) =>
     request('GET', `/v1/quota?profileId=${encodeURIComponent(profileId)}`, quotaStatusSchema),
@@ -97,27 +101,35 @@ export const api = {
   deleteAccount: () => request('DELETE', '/v1/me', null, { confirm: 'DELETE' }),
 };
 
-/** User-facing message for an API error code (English UI for Phase 1). */
-export function friendlyError(err: unknown): string {
-  if (!(err instanceof ApiRequestError)) return 'Something went wrong. Please try again.';
+/** User-facing message for an API error, in the interface language. */
+export function friendlyError(err: unknown, t: TFunction): string {
+  if (!(err instanceof ApiRequestError)) return t('error.generic');
   switch (err.code) {
+    case 'network_error':
+      return t('error.network');
     case 'daily_limit_reached':
-      return "You've reached today's practice limit. Come back tomorrow!";
+      return t('error.dailyLimit');
     case 'concurrent_session_limit':
-      return 'You already have a conversation open. End it before starting a new one.';
+      return t('error.concurrent');
     case 'platform_budget_exhausted':
     case 'provider_unavailable':
     case 'provider_not_configured':
-      return 'Voice practice is temporarily unavailable. You can still practise by text.';
+      return t('error.voiceUnavailable');
     case 'age_restricted':
-      return 'This experience is not yet available for your age group.';
-    case 'topic_rejected':
-      return 'This topic is not allowed. Please choose a subject without violence, sexual content or other unsafe themes.';
-    case 'topic_limit_reached':
-      return err.message;
+      return t('error.ageRestricted');
     case 'rate_limited':
-      return 'Too many attempts. Please wait a moment.';
+      return t('error.rateLimited');
+    case 'unauthorized':
+      return t('error.unauthorized');
+    case 'consent_required':
+      return t('error.consent');
+    case 'validation_failed':
+      return t('error.invalid');
+    case 'topic_rejected':
+      return t('error.topicRejected');
+    case 'topic_limit_reached':
+      return t('error.topicLimit');
     default:
-      return err.message;
+      return t('error.generic');
   }
 }

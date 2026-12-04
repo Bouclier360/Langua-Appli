@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Banner, Button, colors, styles } from '../src/components/ui';
 import { api, friendlyError } from '../src/lib/api';
 import { useMe } from '../src/lib/me-context';
+import { useI18n } from '../src/i18n';
 
 interface Msg {
   id: string;
@@ -17,6 +18,7 @@ interface Msg {
  */
 export default function TextPractice() {
   const { me } = useMe();
+  const { t } = useI18n();
   const profile = me?.profiles[0];
   const [messages, setMessages] = useState<Msg[]>([]);
   const [draft, setDraft] = useState('');
@@ -47,7 +49,7 @@ export default function TextPractice() {
         { id: `m${++counter.current}`, role: 'assistant', content: res.reply },
       ]);
     } catch (err) {
-      setError(friendlyError(err));
+      setError(friendlyError(err, t));
       setMessages((m) => m.filter((x) => x.id !== mine.id));
       setDraft(message);
     } finally {
@@ -72,9 +74,7 @@ export default function TextPractice() {
           keyExtractor={(m) => m.id}
           contentContainerStyle={{ padding: 16, gap: 10 }}
           ListEmptyComponent={
-            <Text style={[styles.body, { color: colors.muted }]}>
-              Say hello! Write in English — if you get stuck, you can write in your own language.
-            </Text>
+            <Text style={[styles.body, { color: colors.muted }]}>{t('text.empty')}</Text>
           }
           renderItem={({ item }) => (
             <View
@@ -103,8 +103,8 @@ export default function TextPractice() {
           <TextInput
             value={draft}
             onChangeText={setDraft}
-            placeholder="Type your message"
-            accessibilityLabel="Message"
+            placeholder={t('text.placeholder')}
+            accessibilityLabel={t('text.placeholder')}
             placeholderTextColor={colors.muted}
             style={[styles.input, { flex: 1 }]}
             maxLength={4000}
@@ -112,7 +112,7 @@ export default function TextPractice() {
           />
           <View style={{ width: 90 }}>
             <Button
-              label="Send"
+              label={t('text.send')}
               onPress={() => void send()}
               loading={busy}
               disabled={!draft.trim()}

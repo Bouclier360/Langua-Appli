@@ -364,6 +364,37 @@ describe('feature flags', () => {
   });
 });
 
+describe('interface language', () => {
+  it('follows the device by default and remembers a chosen language', async () => {
+    const token = await signUp(t.app);
+    const me = () => t.app.inject({ method: 'GET', url: '/v1/me', headers: auth(token) });
+    expect((await me()).json().uiLanguage).toBeNull();
+
+    const set = (uiLanguage: unknown) =>
+      t.app.inject({
+        method: 'PUT',
+        url: '/v1/me/ui-language',
+        headers: auth(token),
+        payload: { uiLanguage },
+      });
+    expect((await set('fr')).statusCode).toBe(200);
+    expect((await me()).json().uiLanguage).toBe('fr');
+
+    // Onboarding afterwards keeps the chosen language.
+    await t.app.inject({
+      method: 'POST',
+      url: '/v1/onboarding',
+      headers: auth(token),
+      payload: ONBOARDING,
+    });
+    expect((await me()).json()).toMatchObject({ uiLanguage: 'fr', lastProduct: 'speak' });
+
+    expect((await set('de')).statusCode).toBe(400);
+    expect((await set(null)).statusCode).toBe(200);
+    expect((await me()).json().uiLanguage).toBeNull();
+  });
+});
+
 describe('account deletion', () => {
   it('deletes the user, tenant, profiles and sessions', async () => {
     const { token, profileId } = await onboardedUser(t.app);

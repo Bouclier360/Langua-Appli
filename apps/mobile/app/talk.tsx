@@ -6,6 +6,7 @@ import type { EndVoiceSessionRequest, StartVoiceSessionResponse } from '@lingual
 import { Banner, Body, Button, Screen, colors, styles } from '../src/components/ui';
 import { api, friendlyError } from '../src/lib/api';
 import { useMe } from '../src/lib/me-context';
+import { useI18n } from '../src/i18n';
 import { connectOpenAIRealtime, type VoiceConnection } from '../src/voice/openai-webrtc';
 import {
   formatClock,
@@ -33,6 +34,10 @@ const GOODBYE_GRACE_MS = 6_000;
 export default function Talk() {
   useKeepAwake();
   const { me } = useMe();
+  const { t } = useI18n();
+  // `end` is a stable callback; it reads the current language through this ref.
+  const tRef = useRef(t);
+  tRef.current = t;
   const profile = me?.profiles[0];
   const params = useLocalSearchParams<{ mode?: string }>();
   const companion = params.mode === 'companion';
@@ -73,12 +78,13 @@ export default function Talk() {
           await api.appendTranscript(s.sessionId, { turns: t.turns.slice(i, i + 50) });
         }
       }
+      const tr = tRef.current;
       setSummary(
-        `You practised for ${formatClock(result.durationSeconds)}.` +
-          (reason === 'time_limit' ? ' You reached the session time limit.' : ''),
+        tr('talk.practised', { time: formatClock(result.durationSeconds) }) +
+          (reason === 'time_limit' ? ` ${tr('talk.timeLimit')}` : ''),
       );
     } catch (err) {
-      setSummary(`Session ended. (${friendlyError(err)})`);
+      setSummary(tRef.current('talk.endedWithError', { error: friendlyError(err, tRef.current) }));
     } finally {
       setPhase('ended');
     }
@@ -100,7 +106,7 @@ export default function Talk() {
         mode: companion ? 'companion' : 'free_talk',
       });
     } catch (err) {
-      setError(friendlyError(err));
+      setError(friendlyError(err, t));
       setPhase('idle');
       return;
     }
@@ -119,7 +125,7 @@ export default function Talk() {
         onStateChange: (state) => {
           if (state === 'failed' || state === 'disconnected') {
             if (!endingRef.current) {
-              setError('The connection was lost.');
+              setError(t('talk.connectionLost'));
               void end('network_error');
             }
           }
@@ -127,7 +133,7 @@ export default function Talk() {
       });
       setPhase('live');
     } catch {
-      setError('Could not connect the microphone or the voice service. Please try again.');
+      setError(t('talk.connectFailed'));
       await end('error');
     }
   };
@@ -175,8 +181,8 @@ export default function Talk() {
   }, [tracker.endRequested, tracker.aiSpeaking, phase, end]);
 
   useEffect(() => {
-    if (tracker.lastError) setError('The voice service reported a problem.');
-  }, [tracker.lastError]);
+    if (tracker.lastError) setError(t('talk.providerError'));
+  }, [tracker.lastError, t]);
 
   const toggleMute = () => {
     const next = !muted;
@@ -186,33 +192,29 @@ export default function Talk() {
 
   const remaining = session ? Math.max(0, session.maxDurationSeconds - elapsed) : 0;
   const status = tracker.userSpeaking
-    ? 'Listening…'
+    ? t('talk.listening')
     : tracker.aiSpeaking
-      ? 'Speaking…'
+      ? t('talk.speaking')
       : muted
-        ? 'Microphone off'
-        : 'Your turn — speak whenever you like';
+        ? t('talk.micOff')
+        : t('talk.yourTurn');
   const lastUser = [...tracker.turns].reverse().find((t) => t.role === 'user');
   // No text to read in companion mode: the learner may be driving.
   const subtitles = !companion && (profile?.settings.subtitlesEnabled ?? true);
 
   return (
     <Screen>
-      <Stack.Screen options={{ title: companion ? 'Companion' : 'Speak' }} />
-      {session?.transport.kind === 'simulation' ? (
-        <Banner>Simulation mode (development only): no real AI voice is connected.</Banner>
-      ) : null}
+      <Stack.Screen options={{ title: companion ? t('nav.companion') : t('nav.speak') }} />
+      {session?.transport.kind === 'simulation' ? <Banner>{t('talk.simulation')}</Banner> : null}
       {error ? <Banner tone="error">{error}</Banner> : null}
 
       {companion && (phase === 'idle' || phase === 'starting') ? (
         <View style={{ gap: 12 }}>
           <Body>
-            {phase === 'starting'
-              ? 'Starting your companion…'
-              : 'Your companion is ready when you are.'}
+            {phase === 'starting' ? t('talk.companionStarting') : t('talk.companionReady')}
           </Body>
           <Button
-            label="Start companion"
+            label={t('talk.startCompanion')}
             onPress={() => void start()}
             loading={phase === 'starting'}
           />
@@ -221,18 +223,15 @@ export default function Talk() {
 
       {!companion && (phase === 'idle' || phase === 'starting') ? (
         <View style={{ gap: 12 }}>
-          <Body>
-            Talk about anything: your day, your plans, your interests. Your partner speaks slowly
-            when needed and helps gently with mistakes.
-          </Body>
-          <Body muted>You are talking with an AI. Audio is not recorded.</Body>
+          <Body>{t('talk.intro')}</Body>
+          <Body muted>{t('talk.aiNotice')}</Body>
           <Button
-            label="Start conversation"
+            label={t('talk.start')}
             onPress={() => void start()}
             loading={phase === 'starting'}
           />
           <Button
-            label="Practise by text instead"
+            label={t('talk.textInstead')}
             variant="secondary"
             onPress={() => router.replace('/text')}
           />
@@ -260,30 +259,29 @@ export default function Talk() {
             <Text style={{ fontSize: 18, fontWeight: '600' }} accessibilityLiveRegion="polite">
               {status}
             </Text>
-            <Body muted>{formatClock(remaining)} left in this session</Body>
+            <Body muted>{t('talk.timeLeft', { time: formatClock(remaining) })}</Body>
           </View>
 
-          {companion ? (
-            <Body muted>
-              Say “stop” or “bye” to end. If you are driving, keep your eyes on the road: you never
-              need to look at or touch the screen.
-            </Body>
-          ) : null}
+          {companion ? <Body muted>{t('talk.companionHint')}</Body> : null}
 
           {subtitles ? (
             <View style={styles.card}>
-              {lastUser ? <Body muted>You: {lastUser.text}</Body> : null}
+              {lastUser ? <Body muted>{t('talk.you', { text: lastUser.text })}</Body> : null}
               <Body>{tracker.liveAssistantText || '…'}</Body>
             </View>
           ) : null}
 
           <View style={{ flexDirection: 'row', gap: 12 }}>
             <View style={{ flex: 1 }}>
-              <Button label={muted ? 'Unmute' : 'Mute'} variant="secondary" onPress={toggleMute} />
+              <Button
+                label={muted ? t('talk.unmute') : t('talk.mute')}
+                variant="secondary"
+                onPress={toggleMute}
+              />
             </View>
             <View style={{ flex: 1 }}>
               <Button
-                label="Stop AI"
+                label={t('talk.stopAi')}
                 variant="secondary"
                 onPress={() => connRef.current?.interrupt()}
                 disabled={!tracker.aiSpeaking}
@@ -291,7 +289,7 @@ export default function Talk() {
             </View>
           </View>
           <Button
-            label="End conversation"
+            label={t('talk.end')}
             variant="danger"
             onPress={() => void end('user_ended')}
             loading={phase === 'ending'}
@@ -301,21 +299,21 @@ export default function Talk() {
 
       {phase === 'ended' ? (
         <View style={{ gap: 12 }}>
-          <Body>{summary ?? 'Session ended.'}</Body>
-          <Button label="Talk again" onPress={() => void start()} />
+          <Body>{summary ?? t('talk.ended')}</Body>
+          <Button label={t('talk.again')} onPress={() => void start()} />
           {session ? (
             <Button
-              label="Report a problem with this conversation"
+              label={t('talk.report')}
               variant="secondary"
               onPress={() =>
                 void api.report({ sessionId: session.sessionId, category: 'other' }).then(
-                  () => setSummary('Thanks, your report was sent.'),
+                  () => setSummary(t('talk.reported')),
                   () => undefined,
                 )
               }
             />
           ) : null}
-          <Button label="Back to home" variant="secondary" onPress={() => router.back()} />
+          <Button label={t('talk.home')} variant="secondary" onPress={() => router.back()} />
         </View>
       ) : null}
     </Screen>

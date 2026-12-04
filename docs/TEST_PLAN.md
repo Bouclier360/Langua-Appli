@@ -41,6 +41,9 @@ Prerequisites: API on Replit with real keys, development build installed.
 13. Turn transcripts on, have a conversation, check `conversation_turns` in the database;
     turn them off and check nothing new is stored.
 14. Delete the account: you are signed out and the data is gone.
+15. Language: with the phone in French, the app opens in French; with the phone in
+    English, in English. Change it in Settings: every screen switches at once. Sign in on
+    a second phone: the chosen language follows you.
 
 Record for each run: device, OS, network, median and p90 latency from
 `conversation_sessions`, estimated cost from `cost_records`.

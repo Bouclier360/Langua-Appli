@@ -10,6 +10,7 @@ import {
   CONVERSATION_MODES,
   CORRECTION_MODES,
   LANGUAGE_CODES,
+  UI_LANGUAGES,
   USAGE_UNITS,
 } from './domain';
 
@@ -56,9 +57,14 @@ export const meResponseSchema = z.object({
   onboarded: z.boolean(),
   profiles: z.array(profileResponseSchema),
   lastProduct: z.enum(['speak', 'academy', 'character_studio']).nullable(),
+  /** Interface language chosen by the user; null means "follow the device". */
+  uiLanguage: z.enum(UI_LANGUAGES).nullable(),
   enabledProducts: z.array(z.enum(['speak', 'academy', 'character_studio'])),
 });
 export type MeResponse = z.infer<typeof meResponseSchema>;
+
+export const updateUiLanguageSchema = z.object({ uiLanguage: z.enum(UI_LANGUAGES).nullable() });
+export type UpdateUiLanguage = z.infer<typeof updateUiLanguageSchema>;
 
 /* ---------- Quotas ---------- */
 

@@ -18,9 +18,11 @@ import {
   PRODUCT_IDS,
   onboardingRequestSchema,
   updateProfileSettingsSchema,
+  updateUiLanguageSchema,
   type MeResponse,
   type ProductId,
   type ProfileResponse,
+  type UiLanguage,
 } from '@lingualife/shared';
 import type { AppContext } from '../app';
 import { ApiHttpError } from '../errors';
@@ -70,6 +72,7 @@ async function buildMe(
     onboarded: profileRows.length > 0,
     profiles: profileRows.map((r) => toProfileResponse(r.profile)),
     lastProduct: (prefs[0]?.lastProduct as ProductId | null | undefined) ?? null,
+    uiLanguage: (prefs[0]?.uiLanguage as UiLanguage | null | undefined) ?? null,
     enabledProducts: enabled.map((p) => p.id as ProductId),
   };
 }
@@ -112,7 +115,7 @@ export function registerAccountRoutes(app: FastifyInstance, ctx: AppContext): vo
       await tx
         .insert(userPreferences)
         .values({ userId: actor.userId, lastProduct: 'speak' })
-        .onConflictDoNothing();
+        .onConflictDoUpdate({ target: userPreferences.userId, set: { lastProduct: 'speak' } });
       await tx.insert(consents).values(
         CONSENT_TYPES.map((type) => ({
           userId: actor.userId,
@@ -173,6 +176,17 @@ export function registerAccountRoutes(app: FastifyInstance, ctx: AppContext): vo
       .where(eq(learningProfiles.id, profile.id))
       .returning();
     return toProfileResponse(updated!);
+  });
+
+  /** Interface language (French or English); null returns to the device default. */
+  app.put('/me/ui-language', async (req) => {
+    const actor = await ctx.requireActor(req);
+    const { uiLanguage } = updateUiLanguageSchema.parse(req.body);
+    await db
+      .insert(userPreferences)
+      .values({ userId: actor.userId, uiLanguage })
+      .onConflictDoUpdate({ target: userPreferences.userId, set: { uiLanguage } });
+    return { uiLanguage };
   });
 
   app.put('/me/last-product', async (req) => {
